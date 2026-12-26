@@ -25,6 +25,7 @@ import com.yugahashimoto.andcode.core.api.ProviderAuthAuthorization
 import com.yugahashimoto.andcode.core.api.ProviderAuthMethod
 import com.yugahashimoto.andcode.core.api.ProviderCatalog
 import com.yugahashimoto.andcode.core.api.QuestionRequest
+import com.yugahashimoto.andcode.feature.workspace.WorkspaceFolders
 import com.yugahashimoto.andcode.runtime.BackendKind
 import com.yugahashimoto.andcode.runtime.ContextWindowUsage
 import com.yugahashimoto.andcode.runtime.OpenCodeBackend
@@ -177,7 +178,12 @@ class LocalOpenCodeBackend(
 
     override suspend fun localDirectory(directory: String): File? {
         val hostFiles = files ?: return null
-        return withContext(Dispatchers.IO) { hostFiles.localDirectory(directory) }
+        return withContext(Dispatchers.IO) {
+            if (WorkspaceFolders.normalize(directory) == WorkspaceFolders.WORKSPACE_ROOT) {
+                File(acpRuntime.runtimeDirectory, "workspace").mkdirs()
+            }
+            hostFiles.localDirectory(directory)
+        }
     }
 
     override suspend fun deleteFile(
