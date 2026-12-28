@@ -331,96 +331,88 @@ class CodeAssistBridgeService : Service() {
     ): String? =
         when (event) {
             is OpenCodeEvent.MessagePartDelta ->
-                if (event.sessionId == sessionId) {
-                    buildJsonObject {
-                        put("type", "message.part.delta")
-                        put("sessionId", event.sessionId)
-                        put("messageId", event.messageId)
-                        put("partId", event.partId)
-                        put("field", event.field)
-                        put("delta", event.delta)
-                        event.snapshot?.let { put("snapshot", it) }
-                    }.toString()
-                } else {
-                    null
-                }
+                event.takeIf { it.sessionId == sessionId }?.let(::messagePartDeltaPayload)
             is OpenCodeEvent.MessagePartUpdated ->
-                if (event.part.sessionId == sessionId) {
-                    buildJsonObject {
-                        put("type", "message.part.updated")
-                        put("part", json.parseToJsonElement(json.encodeToString(event.part)))
-                        put("settled", event.settled)
-                    }.toString()
-                } else {
-                    null
-                }
+                event.part.takeIf { it.sessionId == sessionId }?.let(::messagePartUpdatedPayload)
             is OpenCodeEvent.SessionIdle ->
-                if (event.sessionId == sessionId) {
-                    buildJsonObject {
-                        put("type", "session.idle")
-                        put("sessionId", event.sessionId)
-                    }.toString()
-                } else {
-                    null
-                }
+                event.takeIf { it.sessionId == sessionId }?.let(::sessionIdlePayload)
             is OpenCodeEvent.SessionStatusChanged ->
-                if (event.sessionId == sessionId) {
-                    buildJsonObject {
-                        put("type", "session.status")
-                        put("sessionId", event.sessionId)
-                        put("status", event.status)
-                        event.retry?.let { retry ->
-                            put("retry", buildJsonObject {
-                                put("attempt", retry.attempt)
-                                retry.message?.let { put("message", it) }
-                            })
-                        }
-                    }.toString()
-                } else {
-                    null
-                }
+                event.takeIf { it.sessionId == sessionId }?.let(::sessionStatusPayload)
             is OpenCodeEvent.SessionError ->
-                if (event.sessionId == sessionId) {
-                    buildJsonObject {
-                        put("type", "session.error")
-                        put("sessionId", sessionId)
-                        event.message?.let { put("message", it) }
-                        event.name?.let { put("name", it) }
-                        put("isAbort", event.isAbort)
-                    }.toString()
-                } else {
-                    null
-                }
+                event.takeIf { it.sessionId == sessionId }?.let(::sessionErrorPayload)
             is OpenCodeEvent.PermissionAsked ->
-                if (event.request.sessionId == sessionId) {
-                    buildJsonObject {
-                        put("type", "permission.asked")
-                        put("request", json.parseToJsonElement(json.encodeToString(event.request)))
-                    }.toString()
-                } else {
-                    null
-                }
+                event.takeIf { it.request.sessionId == sessionId }?.let(::permissionAskedPayload)
             is OpenCodeEvent.QuestionAsked ->
-                if (event.request.sessionId == sessionId) {
-                    buildJsonObject {
-                        put("type", "question.asked")
-                        put("request", json.parseToJsonElement(json.encodeToString(event.request)))
-                    }.toString()
-                } else {
-                    null
-                }
+                event.takeIf { it.request.sessionId == sessionId }?.let(::questionAskedPayload)
             is OpenCodeEvent.MessageUpdated ->
-                if (event.info.sessionId == sessionId) {
-                    buildJsonObject {
-                        put("type", "message.updated")
-                        put("messageId", event.info.id)
-                        put("role", event.info.role)
-                    }.toString()
-                } else {
-                    null
-                }
+                event.takeIf { it.info.sessionId == sessionId }?.let(::messageUpdatedPayload)
             else -> null
         }
+
+    private fun messagePartDeltaPayload(event: OpenCodeEvent.MessagePartDelta): String =
+        buildJsonObject {
+            put("type", "message.part.delta")
+            put("sessionId", event.sessionId)
+            put("messageId", event.messageId)
+            put("partId", event.partId)
+            put("field", event.field)
+            put("delta", event.delta)
+            event.snapshot?.let { put("snapshot", it) }
+        }.toString()
+
+    private fun messagePartUpdatedPayload(event: OpenCodePart): String =
+        buildJsonObject {
+            put("type", "message.part.updated")
+            put("part", json.parseToJsonElement(json.encodeToString(event)))
+            put("settled", true)
+        }.toString()
+
+    private fun sessionIdlePayload(event: OpenCodeEvent.SessionIdle): String =
+        buildJsonObject {
+            put("type", "session.idle")
+            put("sessionId", event.sessionId)
+        }.toString()
+
+    private fun sessionStatusPayload(event: OpenCodeEvent.SessionStatusChanged): String =
+        buildJsonObject {
+            put("type", "session.status")
+            put("sessionId", event.sessionId)
+            put("status", event.status)
+            event.retry?.let { retry ->
+                put("retry", buildJsonObject {
+                    put("attempt", retry.attempt)
+                    retry.message?.let { put("message", it) }
+                })
+            }
+        }.toString()
+
+    private fun sessionErrorPayload(event: OpenCodeEvent.SessionError): String =
+        buildJsonObject {
+            put("type", "session.error")
+            event.sessionId?.let { put("sessionId", it) }
+            event.message?.let { put("message", it) }
+            event.name?.let { put("name", it) }
+            put("isAbort", event.isAbort)
+        }.toString()
+
+    private fun permissionAskedPayload(event: OpenCodeEvent.PermissionAsked): String =
+        buildJsonObject {
+            put("type", "permission.asked")
+            put("request", json.parseToJsonElement(json.encodeToString(event.request)))
+        }.toString()
+
+    private fun questionAskedPayload(event: OpenCodeEvent.QuestionAsked): String =
+        buildJsonObject {
+            put("type", "question.asked")
+            put("request", json.parseToJsonElement(json.encodeToString(event.request)))
+        }.toString()
+
+    private fun messageUpdatedPayload(event: OpenCodeEvent.MessageUpdated): String =
+        buildJsonObject {
+            put("type", "message.updated")
+            put("messageId", event.info.id)
+            put("role", event.info.role)
+        }.toString()
 
     private fun sendResponse(
         reply: Messenger,
