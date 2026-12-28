@@ -322,7 +322,7 @@ class CodeAssistBridgeService : Service() {
                 put("text", "\n\nWorkspace sync warnings:\n" + syncWarnings.joinToString("\n"))
             }
         }
-        buildJsonObject { put("parts", JsonArray(parts)) }.toString()
+        return buildJsonObject { put("parts", JsonArray(parts)) }.toString()
     }
 
     private fun eventPayload(
