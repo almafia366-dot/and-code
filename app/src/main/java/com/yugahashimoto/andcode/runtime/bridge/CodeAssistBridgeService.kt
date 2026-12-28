@@ -485,7 +485,7 @@ class CodeAssistBridgeService : Service() {
     }
 }
 
-/** The bridge trusts only the pinned CodeAssist release certificate, not a shared app-signing key. */
+/** The bridge trusts only the pinned CodeAssist debug and release certificates, not a shared app-signing key. */
 internal val TRUSTED_CODEASSIST_CERTIFICATES = setOf(
     "dd2928cff368e4ff2d61368095bb5cf3174449fdb20df67d5196d12edf1731de",
     "bcd2872af7a0c8e886ef12a8a15ccb3177b447ddf9cf4c7023fee771a5358721",
