@@ -144,3 +144,156 @@ jobs:
           name: and-code-release-unsigned
           path: app/build/outputs/apk/github/release/app-github-release-unsigned.apk
           if-no-files-found: error
+
+  # A release-signed APK is needed to validate the cross-app signing relationship and to
+  # provide an installable AndiCode update. Secrets are available only for same-repository PRs.
+  bridge-release-apk:
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 2
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache generated Android runtime
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/generated/runtime-assets
+            build/generated/runtime-jni
+          key: and-code-runtime-${{ runner.os }}-${{ hashFiles('runtime_tools/termux_assets.lock.json', 'runtime_tools/termux_assets.py', 'scripts/prepare_android_runtime_*.py') }}
+
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      # This committed key is for reproducible debug/testing builds only. It is not the release key.
+      - name: Restore stable AndiCode debug signing identity
+        id: debug-signing
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          install -m 600 signing/andcode-debug.keystore "$HOME/.android/debug.keystore"
+          ACTUAL_DEBUG_CERT="$(keytool -exportcert -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android | sha256sum | awk '{print $1}')"
+          test -n "$ACTUAL_DEBUG_CERT"
+          echo "sha256=$ACTUAL_DEBUG_CERT" >> "$GITHUB_OUTPUT"
+          echo "Stable AndiCode debug signing identity: $ACTUAL_DEBUG_CERT"
+
+      - name: Build stable-signature AndiCode debug APK
+        env:
+          GITHUB_CLIENT_ID: ${{ vars.AND_CODE_GITHUB_CLIENT_ID }}
+        run: ./gradlew :app:assembleGithubDebug --console=plain --stacktrace
+
+      - name: Verify installable AndiCode debug APK
+        env:
+          EXPECTED_DEBUG_CERT: ${{ steps.debug-signing.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          APKSIGNER="$SDK_ROOT/build-tools/36.0.0/apksigner"
+          APKANALYZER="$SDK_ROOT/cmdline-tools/latest/bin/apkanalyzer"
+          if [ ! -x "$APKANALYZER" ]; then
+            APKANALYZER="$(find "$SDK_ROOT/cmdline-tools" -type f -name apkanalyzer -perm -u+x -print -quit)"
+          fi
+          test -x "$APKSIGNER"
+          test -x "$APKANALYZER"
+          APK="app/build/outputs/apk/github/debug/app-github-debug.apk"
+          test -s "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/and-code-debug-apksigner.txt"
+          ACTUAL_CERT="$(sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/and-code-debug-apksigner.txt" | head -n1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          PACKAGE="$("$APKANALYZER" manifest application-id "$APK")"
+          VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK")"
+          test "$ACTUAL_CERT" = "$EXPECTED_DEBUG_CERT"
+          test "$PACKAGE" = "com.yugahashimoto.andcode"
+          test "$VERSION_CODE" -ge 116
+          echo "Verified AndiCode debug update APK: package=$PACKAGE versionCode=$VERSION_CODE certificate=$ACTUAL_CERT" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload stable-signature AndiCode debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: and-code-bridge-debug-update-apk
+          path: app/build/outputs/apk/github/debug/app-github-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Decode release signing key when configured
+        id: signing
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$RELEASE_KEYSTORE_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ] || [ -z "$RELEASE_KEY_PASSWORD" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::AndiCode release signing secrets are not configured; signed APK build is skipped."
+            exit 0
+          fi
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/and-code-release.keystore"
+          test -s "$RUNNER_TEMP/and-code-release.keystore"
+          echo "available=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed AndiCode release APK
+        if: steps.signing.outputs.available == 'true'
+        env:
+          AND_CODE_STORE_FILE: ${{ runner.temp }}/and-code-release.keystore
+          AND_CODE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          AND_CODE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          AND_CODE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          GITHUB_CLIENT_ID: ${{ vars.AND_CODE_GITHUB_CLIENT_ID }}
+        run: ./gradlew :app:assembleGithubRelease --console=plain --stacktrace
+
+      - name: Verify AndiCode package, version and release certificate
+        if: steps.signing.outputs.available == 'true'
+        env:
+          AND_CODE_STORE_FILE: ${{ runner.temp }}/and-code-release.keystore
+          AND_CODE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          AND_CODE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          AND_CODE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          APKSIGNER="$SDK_ROOT/build-tools/36.0.0/apksigner"
+          APKANALYZER="$SDK_ROOT/cmdline-tools/latest/bin/apkanalyzer"
+          test -x "$APKSIGNER"
+          if [ ! -x "$APKANALYZER" ]; then
+            APKANALYZER="$(find "$SDK_ROOT/cmdline-tools" -type f -name apkanalyzer -perm -u+x -print -quit)"
+          fi
+          test -x "$APKANALYZER"
+          APK="app/build/outputs/apk/github/release/app-github-release.apk"
+          test -s "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/and-code-apksigner.txt"
+          ACTUAL_CERT="$(sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/and-code-apksigner.txt" | head -n1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED_CERT="$(keytool -exportcert -alias "$AND_CODE_KEY_ALIAS" -keystore "$AND_CODE_STORE_FILE" -storepass "$AND_CODE_STORE_PASSWORD" | sha256sum | awk '{print $1}')"
+          test -n "$ACTUAL_CERT"
+          test "$ACTUAL_CERT" = "$EXPECTED_CERT"
+          PACKAGE="$("$APKANALYZER" manifest application-id "$APK")"
+          VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK")"
+          test "$PACKAGE" = "com.yugahashimoto.andcode"
+          test "$VERSION_CODE" -ge 116
+          echo "Verified AndiCode package=$PACKAGE versionCode=$VERSION_CODE certificate=$ACTUAL_CERT" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload signed AndiCode APK
+        if: steps.signing.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: and-code-bridge-signed-release
+          path: app/build/outputs/apk/github/release/app-github-release.apk
+          if-no-files-found: error
+          retention-days: 14
