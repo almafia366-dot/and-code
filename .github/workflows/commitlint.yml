@@ -17,7 +17,7 @@ jobs:
 
       - name: Validate commit messages
         run: |
-          PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?!?: .{1,}'
+          PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|release)(\(.+\))?!?: .{1,}'
           FAILED=0
           while IFS= read -r msg; do
             if [[ "$msg" =~ ^Merge ]]; then
@@ -32,6 +32,6 @@ jobs:
             echo ""
             echo "Commit messages must follow Conventional Commits:"
             echo "  <type>(<scope>): <description>"
-            echo "  Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert"
+            echo "  Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, release"
             exit 1
           fi
