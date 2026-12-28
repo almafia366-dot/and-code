@@ -35,8 +35,9 @@ internal class CodeAssistWorkspaceMirror(
     ): Prepared {
         val normalizedRoot = externalRoot.trim().trimEnd('/', '\\')
         require(normalizedRoot.isNotBlank()) { "CodeAssist project directory is missing." }
-        val workspace = target.localDirectory("/workspace")
-            ?: error("AndiCode local workspace is unavailable.")
+        val workspace =
+            target.localDirectory("/workspace")
+                ?: error("AndiCode local workspace is unavailable.")
         val runtimeRoot = runtimeDirectory(normalizedRoot)
         val key = runtimeRoot.substringAfterLast("/")
         val localRoot = File(workspace, ".andcode/bridge/$key").canonicalFile
@@ -68,7 +69,8 @@ internal class CodeAssistWorkspaceMirror(
      */
     fun syncBack(prepared: Prepared): List<String> {
         val warnings = mutableListOf<String>()
-        val current = runCatching { listRemoteFiles(prepared.externalRoot) }
+        val current =
+            runCatching { listRemoteFiles(prepared.externalRoot) }
                 .getOrElse { return listOf("Could not refresh CodeAssist workspace before sync: ${it.message}") }
         val local = listLocalFiles(prepared.localRoot)
 
@@ -226,8 +228,9 @@ internal class CodeAssistWorkspaceMirror(
         expectedSha: String,
     ) {
         val uri = fileUri(root, relative, expectedSha)
-        val descriptor = resolver.openFileDescriptor(uri, "wt")
-            ?: error("CodeAssist could not open $relative for writing.")
+        val descriptor =
+            resolver.openFileDescriptor(uri, "wt")
+                ?: error("CodeAssist could not open $relative for writing.")
         FileInputStream(source).use { input ->
             ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { output -> input.copyTo(output) }
         }
