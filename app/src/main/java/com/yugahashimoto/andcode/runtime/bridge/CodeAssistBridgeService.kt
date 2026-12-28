@@ -333,7 +333,7 @@ class CodeAssistBridgeService : Service() {
             is OpenCodeEvent.MessagePartDelta ->
                 event.takeIf { it.sessionId == sessionId }?.let(::messagePartDeltaPayload)
             is OpenCodeEvent.MessagePartUpdated ->
-                event.part.takeIf { it.sessionId == sessionId }?.let(::messagePartUpdatedPayload)
+                event.takeIf { it.part.sessionId == sessionId }?.let(::messagePartUpdatedPayload)
             is OpenCodeEvent.SessionIdle ->
                 event.takeIf { it.sessionId == sessionId }?.let(::sessionIdlePayload)
             is OpenCodeEvent.SessionStatusChanged ->
@@ -360,11 +360,11 @@ class CodeAssistBridgeService : Service() {
             event.snapshot?.let { put("snapshot", it) }
         }.toString()
 
-    private fun messagePartUpdatedPayload(event: OpenCodePart): String =
+    private fun messagePartUpdatedPayload(event: OpenCodeEvent.MessagePartUpdated): String =
         buildJsonObject {
             put("type", "message.part.updated")
-            put("part", json.parseToJsonElement(json.encodeToString(event)))
-            put("settled", true)
+            put("part", json.parseToJsonElement(json.encodeToString(event.part)))
+            put("settled", event.settled)
         }.toString()
 
     private fun sessionIdlePayload(event: OpenCodeEvent.SessionIdle): String =
