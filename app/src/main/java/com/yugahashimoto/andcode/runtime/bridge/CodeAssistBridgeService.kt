@@ -369,7 +369,12 @@ class CodeAssistBridgeService : Service() {
                         put("type", "session.status")
                         put("sessionId", event.sessionId)
                         put("status", event.status)
-                        event.retry?.let { put("retry", json.parseToJsonElement(json.encodeToString(it))) }
+                        event.retry?.let { retry ->
+                            put("retry", buildJsonObject {
+                                put("attempt", retry.attempt)
+                                retry.message?.let { put("message", it) }
+                            })
+                        }
                     }.toString()
                 } else {
                     null
