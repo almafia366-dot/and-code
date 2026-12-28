@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CodeAssistWorkspaceMirrorTest {
@@ -30,7 +29,7 @@ class CodeAssistWorkspaceMirrorTest {
 
         assertTrue(isTrustedCodeAssistCaller(setOf("com.tyron.code"), setOf(releaseCertificate)))
         assertTrue(isTrustedCodeAssistCaller(setOf("com.tyron.code"), setOf(stableDebugCertificate)))
-        assertFalse(isTrustedCodeAssistCaller(setOf("com.example.impostor"), setOf(certificate)))
+        assertFalse(isTrustedCodeAssistCaller(setOf("com.example.impostor"), setOf("ff".repeat(32))))
         assertFalse(isTrustedCodeAssistCaller(setOf("com.tyron.code"), setOf("00".repeat(32))))
     }
 }
