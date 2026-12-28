@@ -69,7 +69,7 @@ internal class CodeAssistWorkspaceMirror(
     fun syncBack(prepared: Prepared): List<String> {
         val warnings = mutableListOf<String>()
         val current = runCatching { listRemoteFiles(prepared.externalRoot) }
-            .getOrElse { return listOf("Could not refresh CodeAssist workspace before sync: ${it.message}") }
+                .getOrElse { return listOf("Could not refresh CodeAssist workspace before sync: ${it.message}") }
         val local = listLocalFiles(prepared.localRoot)
 
         local.forEach { (relative, file) ->
