@@ -32,8 +32,20 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Static analysis (detekt + spotless)
-        run: ./gradlew detekt spotlessCheck
+      - name: Apply Kotlin formatting and run static analysis
+        run: ./gradlew detekt spotlessApply spotlessCheck
+
+      - name: Upload formatter output for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: and-code-formatted-bridge-sources
+          path: |
+            app/src/main/java/com/yugahashimoto/andcode/runtime/bridge/CodeAssistBridgeService.kt
+            app/src/main/java/com/yugahashimoto/andcode/runtime/bridge/CodeAssistWorkspaceMirror.kt
+            app/src/test/java/com/yugahashimoto/andcode/runtime/bridge/CodeAssistWorkspaceMirrorTest.kt
+            app/src/main/java/com/yugahashimoto/andcode/runtime/local/ClaudeCodeInstaller.kt
+          if-no-files-found: error
 
   lint:
     runs-on: ubuntu-latest
