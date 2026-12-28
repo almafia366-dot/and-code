@@ -33,7 +33,7 @@ internal class CodeAssistWorkspaceMirror(
         target: RuntimeTarget,
         externalRoot: String,
     ): Prepared {
-        val normalizedRoot = externalRoot.trim().trimEnd('/', '\\\\')
+        val normalizedRoot = externalRoot.trim().trimEnd('/', '\\')
         require(normalizedRoot.isNotBlank()) { "CodeAssist project directory is missing." }
         val workspace = target.localDirectory("/workspace")
             ?: error("AndiCode local workspace is unavailable.")
@@ -105,7 +105,7 @@ internal class CodeAssistWorkspaceMirror(
     }
 
     fun runtimeDirectory(externalRoot: String): String {
-        val normalizedRoot = externalRoot.trim().trimEnd('/', '\\\\')
+        val normalizedRoot = externalRoot.trim().trimEnd('/', '\\')
         require(normalizedRoot.isNotBlank()) { "CodeAssist project directory is missing." }
         if (normalizedRoot.startsWith(MIRROR_PREFIX)) return normalizedRoot
         return codeAssistMirrorPath(normalizedRoot)
@@ -311,7 +311,7 @@ internal class CodeAssistWorkspaceMirror(
 
 /** Stable, app-private workspace location for one CodeAssist project. */
 internal fun codeAssistMirrorPath(externalRoot: String): String {
-    val normalizedRoot = externalRoot.trim().trimEnd('/', '\\\\')
+    val normalizedRoot = externalRoot.trim().trimEnd('/', '\\')
     require(normalizedRoot.isNotBlank()) { "CodeAssist project directory is missing." }
     val digest = MessageDigest.getInstance("SHA-256")
         .digest(normalizedRoot.toByteArray())
