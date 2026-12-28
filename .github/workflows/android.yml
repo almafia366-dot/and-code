@@ -109,6 +109,12 @@ jobs:
           assert all(item['packages'] for item in lock['architectures'].values())
           PY
 
+      # Keep the normal CI APK on the same reproducible debug identity as the bridge artifact.
+      - name: Restore stable AndiCode debug signing identity
+        run: |
+          mkdir -p "$HOME/.android"
+          install -m 600 signing/andcode-debug.keystore "$HOME/.android/debug.keystore"
+
       - name: Test and build debug APK
         # See release.yml for why this is AND_CODE_-prefixed rather than GITHUB_CLIENT_ID directly
         # (GitHub Actions rejects that prefix for repo variables/secrets); without it this job's
