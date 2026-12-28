@@ -272,6 +272,8 @@ class CodeAssistBridgeService : Service() {
                     val eventJson = eventPayload(event, sessionId) ?: return@collect
                     sendEvent(reply, requestId, eventJson)
                     when (event) {
+                        is OpenCodeEvent.SessionIdle ->
+                            if (event.sessionId == sessionId) finished.complete(Unit)
                         is OpenCodeEvent.SessionStatusChanged ->
                             if (event.sessionId == sessionId && event.status == "idle") finished.complete(Unit)
                         is OpenCodeEvent.SessionError ->
@@ -348,6 +350,15 @@ class CodeAssistBridgeService : Service() {
                         put("type", "message.part.updated")
                         put("part", json.parseToJsonElement(json.encodeToString(event.part)))
                         put("settled", event.settled)
+                    }.toString()
+                } else {
+                    null
+                }
+            is OpenCodeEvent.SessionIdle ->
+                if (event.sessionId == sessionId) {
+                    buildJsonObject {
+                        put("type", "session.idle")
+                        put("sessionId", event.sessionId)
                     }.toString()
                 } else {
                     null
