@@ -72,39 +72,52 @@ internal class CodeAssistWorkspaceMirror(
             .getOrElse { return listOf("Could not refresh CodeAssist workspace before sync: ${it.message}") }
         val local = listLocalFiles(prepared.localRoot)
 
-        for ((relative, file) in local) {
-            val localHash =
-                try {
-                    sha256(file)
-                } catch (_: Exception) {
-                    warnings += "$relative: could not read the AndiCode copy."
-                    null
-                }
-            if (localHash != null) {
-                val baselineHash = prepared.baseline[relative]
-                val currentHash = current[relative]?.sha256
-                if (baselineHash != localHash) {
-                    if (baselineHash != currentHash) {
-                        warnings += "$relative: changed in CodeAssist while AndiCode was working; kept the CodeAssist version."
-                    } else {
-                        val expected = baselineHash ?: MISSING_SHA
-                        runCatching { copyToHost(prepared.externalRoot, relative, file, expected) }
-                            .onFailure { warnings += "$relative: sync rejected (${it.message ?: "workspace changed"})." }
-                    }
-                }
-            }
+        local.forEach { (relative, file) ->
+            syncLocalFile(prepared, current, relative, file, warnings)
         }
-
-        for (relative in prepared.baseline.keys - local.keys) {
-            val expected = prepared.baseline.getValue(relative)
-            if (current[relative]?.sha256 != expected) {
-                warnings += "$relative: deletion skipped because the CodeAssist file changed during the turn."
-                continue
-            }
-            runCatching { deleteHostFile(prepared.externalRoot, relative, expected) }
-                .onFailure { warnings += "$relative: delete rejected (${it.message ?: "workspace changed"})." }
+        (prepared.baseline.keys - local.keys).forEach { relative ->
+            syncDeletedFile(prepared, current, relative, warnings)
         }
         return warnings
+    }
+
+    private fun syncLocalFile(
+        prepared: Prepared,
+        current: Map<String, RemoteFile>,
+        relative: String,
+        file: File,
+        warnings: MutableList<String>,
+    ) {
+        val localHash =
+            try {
+                sha256(file)
+            } catch (_: Exception) {
+                warnings += "$relative: could not read the AndiCode copy."
+                return
+            }
+        val baselineHash = prepared.baseline[relative]
+        if (baselineHash == localHash) return
+        if (baselineHash != current[relative]?.sha256) {
+            warnings += "$relative: changed in CodeAssist while AndiCode was working; kept the CodeAssist version."
+            return
+        }
+        runCatching { copyToHost(prepared.externalRoot, relative, file, baselineHash ?: MISSING_SHA) }
+            .onFailure { warnings += "$relative: sync rejected (${it.message ?: "workspace changed"})." }
+    }
+
+    private fun syncDeletedFile(
+        prepared: Prepared,
+        current: Map<String, RemoteFile>,
+        relative: String,
+        warnings: MutableList<String>,
+    ) {
+        val expected = prepared.baseline.getValue(relative)
+        if (current[relative]?.sha256 != expected) {
+            warnings += "$relative: deletion skipped because the CodeAssist file changed during the turn."
+            return
+        }
+        runCatching { deleteHostFile(prepared.externalRoot, relative, expected) }
+            .onFailure { warnings += "$relative: delete rejected (${it.message ?: "workspace changed"})." }
     }
 
     fun runtimeDirectory(externalRoot: String): String {
