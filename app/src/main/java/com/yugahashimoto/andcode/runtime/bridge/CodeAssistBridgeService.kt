@@ -20,14 +20,14 @@ import com.yugahashimoto.andcode.runtime.RuntimeTarget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -305,22 +305,25 @@ class CodeAssistBridgeService : Service() {
         } finally {
             events.cancel()
             withContext(NonCancellable) {
-                syncWarnings = runCatching { workspaceMirror.syncBack(prepared) }
-                    .getOrElse { listOf("Workspace sync failed: ${it.message ?: "unknown error"}") }
+                syncWarnings =
+                    runCatching { workspaceMirror.syncBack(prepared) }
+                        .getOrElse { listOf("Workspace sync failed: ${it.message ?: "unknown error"}") }
             }
         }
         val assistant = runtime.listMessages(sessionId).lastOrNull { it.info.role == "assistant" }
-        val parts = assistant?.parts.orEmpty().filter { it.type == "text" }.map { part ->
-            buildJsonObject {
-                put("type", "text")
-                put("text", part.text.orEmpty())
-            }
-        }.toMutableList()
+        val parts =
+            assistant?.parts.orEmpty().filter { it.type == "text" }.map { part ->
+                buildJsonObject {
+                    put("type", "text")
+                    put("text", part.text.orEmpty())
+                }
+            }.toMutableList()
         if (syncWarnings.isNotEmpty()) {
-            parts += buildJsonObject {
-                put("type", "text")
-                put("text", "\n\nWorkspace sync warnings:\n" + syncWarnings.joinToString("\n"))
-            }
+            parts +=
+                buildJsonObject {
+                    put("type", "text")
+                    put("text", "\n\nWorkspace sync warnings:\n" + syncWarnings.joinToString("\n"))
+                }
         }
         return buildJsonObject { put("parts", JsonArray(parts)) }.toString()
     }
