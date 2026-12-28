@@ -148,8 +148,8 @@ android {
         applicationId = "com.yugahashimoto.andcode"
         minSdk = 26
         targetSdk = 35
-        versionCode = 115
-        versionName = "1.2.84"
+        versionCode = 116
+        versionName = "1.2.85"
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"$githubClientId\"")
         buildConfigField("boolean", "IS_PLAY_DISTRIBUTION", "false")
 
@@ -189,6 +189,17 @@ android {
         }
     }
 
+    signingConfigs {
+        // Use the committed reproducible debug key explicitly; AGP's implicit ~/.android key
+        // can differ across CI runners and would make the bridge APK fail its identity check.
+        create("stableDebug") {
+            storeFile = rootProject.file("signing/andcode-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     if (hasReleaseSigning) {
         signingConfigs {
             create("release") {
@@ -213,6 +224,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("stableDebug")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

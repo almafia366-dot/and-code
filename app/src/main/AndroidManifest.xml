@@ -56,6 +56,8 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
+        <!-- The bridge checks CodeAssist's installed signing certificate on Android 11+. -->
+        <package android:name="com.tyron.code" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
@@ -140,6 +142,14 @@
             android:name=".feature.assistant.AndCodeSessionService"
             android:exported="false"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
+
+        <service
+            android:name=".runtime.bridge.CodeAssistBridgeService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.yugahashimoto.andcode.action.BIND_CODEASSIST_BRIDGE" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".runtime.local.LocalRuntimeService"
