@@ -78,18 +78,21 @@ internal class CodeAssistWorkspaceMirror(
                     sha256(file)
                 } catch (_: Exception) {
                     warnings += "$relative: could not read the AndiCode copy."
-                    continue
+                    null
                 }
-            val baselineHash = prepared.baseline[relative]
-            val currentHash = current[relative]?.sha256
-            if (baselineHash == localHash) continue
-            if (baselineHash != currentHash) {
-                warnings += "$relative: changed in CodeAssist while AndiCode was working; kept the CodeAssist version."
-                continue
+            if (localHash != null) {
+                val baselineHash = prepared.baseline[relative]
+                val currentHash = current[relative]?.sha256
+                if (baselineHash != localHash) {
+                    if (baselineHash != currentHash) {
+                        warnings += "$relative: changed in CodeAssist while AndiCode was working; kept the CodeAssist version."
+                    } else {
+                        val expected = baselineHash ?: MISSING_SHA
+                        runCatching { copyToHost(prepared.externalRoot, relative, file, expected) }
+                            .onFailure { warnings += "$relative: sync rejected (${it.message ?: "workspace changed"})." }
+                    }
+                }
             }
-            val expected = baselineHash ?: MISSING_SHA
-            runCatching { copyToHost(prepared.externalRoot, relative, file, expected) }
-                .onFailure { warnings += "$relative: sync rejected (${it.message ?: "workspace changed"})." }
         }
 
         for (relative in prepared.baseline.keys - local.keys) {
