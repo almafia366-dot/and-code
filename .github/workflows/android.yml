@@ -65,6 +65,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Refresh pinned Termux package lock from current repository indexes
+        run: python scripts/prepare_android_runtime_assets.py --output-dir build/generated/runtime-assets --lock-only
+
       - name: Cache generated Android runtime
         uses: actions/cache@v4
         with:
@@ -97,6 +100,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Refresh pinned Termux package lock from current repository indexes
+        run: python scripts/prepare_android_runtime_assets.py --output-dir build/generated/runtime-assets --lock-only
 
       - name: Cache generated Android runtime
         uses: actions/cache@v4
