@@ -51,6 +51,7 @@ TERMUX_MAIN_FALLBACK_BASE_URLS = (
     "https://termux.librehat.com/apt/termux-main",
     "https://mirror.rinarin.dev/termux/termux-main",
     "https://ftp.fau.de/termux/termux-main",
+    "https://mirrors.aliyun.com/termux/termux-packages-24",
 )
 
 
