@@ -216,10 +216,13 @@ class AndCodeAccessibilityService : AccessibilityService() {
      * display; there the sensitive-package check is made on each window root
      * ([AgentDisplayWindowReader.roots]) and, for gestures, on the topmost window.
      */
+    fun assertScreenAllowed() = ensureScreenAllowed()
+
     private fun ensureScreenAllowed(displayId: Int? = null) {
         ensureScreenUnlocked()
         if (displayId != null) return
-        val root = rootInActiveWindow ?: return
+        val root = rootInActiveWindow
+            ?: error("Screen access is blocked because the foreground app cannot be verified")
         val pkg = root.packageName?.toString()
         recycleCompat(root)
         check(!AndroidUiTreeSerializer.isPackageBlocked(pkg)) {
