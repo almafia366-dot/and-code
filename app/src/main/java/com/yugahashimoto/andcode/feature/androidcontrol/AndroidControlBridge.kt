@@ -919,14 +919,18 @@ internal fun adbScreenshotCommand(
     outputGuestPath: String,
 ): String {
     val remotePath = "/data/local/tmp/andcode-screenshot-\$\$.png"
-    return "foreground=\$(adb -s '$target' shell dumpsys activity activities 2>/dev/null | grep -m1 -E 'mResumedActivity|topResumedActivity' || true); " +
-        "[ -n \"\$foreground\" ] || foreground=\$(adb -s '$target' shell dumpsys window windows 2>/dev/null | grep -m1 mCurrentFocus || true); " +
-        "[ -n \"\$foreground\" ] || { echo 'Screenshot blocked: foreground app could not be verified'; exit 74; }; " +
-        "case \"\$foreground\" in *com.shmacash.shamcash*) echo 'Screenshot blocked for sensitive app'; exit 73;; esac; " +
-        "mkdir -p \"\$(dirname '$outputGuestPath')\" && " +
-        "adb -s '$target' shell screencap -p $remotePath && " +
-        "adb -s '$target' exec-out cat $remotePath > '$outputGuestPath'; " +
-        "status=\$?; adb -s '$target' shell rm -f $remotePath; exit \$status"
+    return listOf(
+        "foreground=\$(adb -s '$target' shell dumpsys activity activities 2>/dev/null | " +
+            "grep -m1 -E 'mResumedActivity|topResumedActivity' || true); ",
+        "[ -n \"\$foreground\" ] || foreground=\$(adb -s '$target' shell dumpsys window windows " +
+            "2>/dev/null | grep -m1 mCurrentFocus || true); ",
+        "[ -n \"\$foreground\" ] || { echo 'Screenshot blocked: foreground app could not be verified'; exit 74; }; ",
+        "case \"\$foreground\" in *com.shmacash.shamcash*) echo 'Screenshot blocked for sensitive app'; exit 73;; esac; ",
+        "mkdir -p \"\$(dirname '$outputGuestPath')\" && ",
+        "adb -s '$target' shell screencap -p $remotePath && ",
+        "adb -s '$target' exec-out cat $remotePath > '$outputGuestPath'; ",
+        "status=\$?; adb -s '$target' shell rm -f $remotePath; exit \$status",
+    ).joinToString("")
 }
 
 /**
