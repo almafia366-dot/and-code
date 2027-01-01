@@ -225,6 +225,7 @@ class AndCodeAccessibilityService : AccessibilityService() {
             ?: error("Screen access is blocked because the foreground app cannot be verified")
         val pkg = root.packageName?.toString()
         recycleCompat(root)
+        check(!pkg.isNullOrBlank()) { "Screen access is blocked because the foreground package cannot be verified" }
         check(!AndroidUiTreeSerializer.isPackageBlocked(pkg)) {
             "UI access is blocked for sensitive package: $pkg"
         }
