@@ -73,6 +73,8 @@ class AndroidUiTreeSerializerTest {
             AndroidUiTreeSerializer.serialize(blocked)
         }
         assertTrue(AndroidUiTreeSerializer.isPackageBlocked("com.onepassword.android"))
+        assertTrue(AndroidUiTreeSerializer.isPackageBlocked("com.shmacash.shamcash"))
+        assertFalse(AndroidUiTreeSerializer.isPackageBlocked("com.shmacash.other"))
         assertFalse(AndroidUiTreeSerializer.isPackageBlocked("com.example.app"))
     }
 }
