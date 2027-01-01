@@ -48,6 +48,15 @@ class MainScreenScreenshot internal constructor(
 /** Short, because adb is still to come when it runs out. */
 private const val CAPTURE_TIMEOUT_MILLIS = 2_000L
 
-private fun captureMainScreen(): CaptureOutcome =
-    AndCodeAccessibilityService.currentInstance()?.captureDisplay(MAIN_DISPLAY_ID, CAPTURE_TIMEOUT_MILLIS)
-        ?: CaptureOutcome.Failure(CaptureOutcome.UNSUPPORTED)
+private fun captureMainScreen(): CaptureOutcome {
+    val service = AndCodeAccessibilityService.currentInstance()
+        ?: return CaptureOutcome.Failure(CaptureOutcome.UNSUPPORTED)
+    return try {
+        service.assertScreenAllowed()
+        service.captureDisplay(MAIN_DISPLAY_ID, CAPTURE_TIMEOUT_MILLIS)
+    } catch (_: SecurityException) {
+        CaptureOutcome.Failure(CaptureOutcome.UNSUPPORTED)
+    } catch (_: IllegalStateException) {
+        CaptureOutcome.Failure(CaptureOutcome.UNSUPPORTED)
+    }
+}
