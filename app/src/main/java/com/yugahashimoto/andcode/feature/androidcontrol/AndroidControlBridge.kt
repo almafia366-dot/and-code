@@ -920,6 +920,7 @@ internal fun adbScreenshotCommand(
 ): String {
     val remotePath = "/data/local/tmp/andcode-screenshot-\$\$.png"
     return "foreground=\$(adb -s '$target' shell dumpsys activity activities 2>/dev/null | grep -m1 -E 'mResumedActivity|topResumedActivity' || true); " +
+        "[ -n \"\$foreground\" ] || foreground=\$(adb -s '$target' shell dumpsys window windows 2>/dev/null | grep -m1 mCurrentFocus || true); " +
         "[ -n \"\$foreground\" ] || { echo 'Screenshot blocked: foreground app could not be verified'; exit 74; }; " +
         "case \"\$foreground\" in *com.shmacash.shamcash*) echo 'Screenshot blocked for sensitive app'; exit 73;; esac; " +
         "mkdir -p \"\$(dirname '$outputGuestPath')\" && " +
