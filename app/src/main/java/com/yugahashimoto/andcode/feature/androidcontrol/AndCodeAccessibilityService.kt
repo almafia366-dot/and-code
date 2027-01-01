@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicReference
  * enabled both Android device control in AndCode Settings and this Accessibility Service in
  * Android system settings.
  */
+@Suppress("TooManyFunctions")
 class AndCodeAccessibilityService : AccessibilityService() {
     /**
      * Reads the windows of one display; see [AgentDisplayWindowReader]. Below API 30 there is no
