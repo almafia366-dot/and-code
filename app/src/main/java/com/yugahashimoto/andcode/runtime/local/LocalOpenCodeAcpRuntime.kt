@@ -1426,9 +1426,17 @@ class LocalOpenCodeAcpRuntime(
             val connectedFromAuth = readConnectedProviderIds(rootfs)
             val customDefs = customProviders?.definitions().orEmpty()
             val v2 = isOpenCodeV2()
-            val httpCatalog = serverProviderCatalog(v2, rootfs)
-            // 2.x has no `models --verbose`; its HTTP catalog carries the same metadata.
-            val fromCli = if (v2) emptyMap() else cliModels()
+            // The provider directory and the CLI model listing are independent sources.
+            // Fetch them concurrently: on OpenCode 1.x each can start a separate guest process,
+            // so doing them sequentially can exceed the Android bridge's 75-second request budget
+            // (20s HTTP server startup + up to 45s CLI timeout), making model discovery appear dead.
+            val httpCatalogRequest = async { serverProviderCatalog(v2, rootfs) }
+            val cliModelsRequest = async(Dispatchers.IO) {
+                // 2.x has no `models --verbose`; its HTTP catalog carries the same metadata.
+                if (v2) emptyMap() else cliModels()
+            }
+            val httpCatalog = httpCatalogRequest.await()
+            val fromCli = cliModelsRequest.await()
 
             val fromAcp = parseModelsFromConfigOptions(latestConfigOptions)
             val mergedProviders = linkedMapOf<String, MutableMap<String, OpenCodeModel>>()
