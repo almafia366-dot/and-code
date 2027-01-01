@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicReference
  * enabled both Android device control in AndCode Settings and this Accessibility Service in
  * Android system settings.
  */
+@Suppress("TooManyFunctions")
 class AndCodeAccessibilityService : AccessibilityService() {
     /**
      * Reads the windows of one display; see [AgentDisplayWindowReader]. Below API 30 there is no
@@ -188,7 +189,7 @@ class AndCodeAccessibilityService : AccessibilityService() {
     }
 
     fun performGlobal(action: String): Boolean {
-        ensureScreenUnlocked()
+        ensureScreenAllowed()
         val code =
             when (action.lowercase()) {
                 "back" -> GLOBAL_ACTION_BACK
@@ -216,12 +217,16 @@ class AndCodeAccessibilityService : AccessibilityService() {
      * display; there the sensitive-package check is made on each window root
      * ([AgentDisplayWindowReader.roots]) and, for gestures, on the topmost window.
      */
+    fun assertScreenAllowed() = ensureScreenAllowed()
+
     private fun ensureScreenAllowed(displayId: Int? = null) {
         ensureScreenUnlocked()
         if (displayId != null) return
-        val root = rootInActiveWindow ?: return
+        val root = rootInActiveWindow
+            ?: error("Screen access is blocked because the foreground app cannot be verified")
         val pkg = root.packageName?.toString()
         recycleCompat(root)
+        check(!pkg.isNullOrBlank()) { "Screen access is blocked because the foreground package cannot be verified" }
         check(!AndroidUiTreeSerializer.isPackageBlocked(pkg)) {
             "UI access is blocked for sensitive package: $pkg"
         }

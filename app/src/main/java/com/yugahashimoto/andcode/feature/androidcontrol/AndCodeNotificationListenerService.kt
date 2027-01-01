@@ -83,6 +83,12 @@ class AndCodeNotificationListenerService : NotificationListenerService() {
 
         fun dismiss(key: String) {
             val inst = instance.get() ?: error("Notification Access is not enabled for AndCode in Android Settings")
+            val sbn =
+                runCatching { inst.activeNotifications?.firstOrNull { it.key == key } }.getOrNull()
+                    ?: throw IllegalArgumentException("no active notification found for key: $key")
+            check(!isHiddenFromAgents(sbn)) {
+                "notification dismissal is blocked for sensitive package or secret notification: ${sbn.packageName}"
+            }
             inst.cancelNotification(key)
         }
 
