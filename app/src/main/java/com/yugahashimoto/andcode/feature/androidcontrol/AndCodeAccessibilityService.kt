@@ -188,7 +188,7 @@ class AndCodeAccessibilityService : AccessibilityService() {
     }
 
     fun performGlobal(action: String): Boolean {
-        ensureScreenUnlocked()
+        ensureScreenAllowed()
         val code =
             when (action.lowercase()) {
                 "back" -> GLOBAL_ACTION_BACK
