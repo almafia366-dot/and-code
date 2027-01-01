@@ -39,6 +39,8 @@ object AndroidUiTreeSerializer {
     const val DEFAULT_MAX_DEPTH = 14
     const val REDACTED_TEXT = "[REDACTED]"
 
+    private val BLOCKED_PACKAGE_NAMES = setOf("com.shmacash.shamcash")
+
     private val BLOCKED_PACKAGE_PREFIXES =
         listOf(
             "com.android.systemui.keyguard",
@@ -56,7 +58,7 @@ object AndroidUiTreeSerializer {
     fun isPackageBlocked(packageName: String?): Boolean {
         val pkg = packageName?.trim()?.lowercase().orEmpty()
         if (pkg.isEmpty()) return false
-        return BLOCKED_PACKAGE_PREFIXES.any { prefix -> pkg.startsWith(prefix) }
+        return pkg in BLOCKED_PACKAGE_NAMES || BLOCKED_PACKAGE_PREFIXES.any { prefix -> pkg.startsWith(prefix) }
     }
 
     fun serialize(
