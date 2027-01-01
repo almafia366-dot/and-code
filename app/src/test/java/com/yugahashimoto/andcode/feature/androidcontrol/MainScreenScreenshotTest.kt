@@ -77,6 +77,10 @@ class MainScreenScreenshotTest {
             assertEquals(path, executor().adbScreenshot(path))
 
             assertEquals(1, commands.size)
+            assertTrue(commands.single().contains("dumpsys activity activities"))
+            assertTrue(commands.single().contains("com.shmacash.shamcash"))
+            assertTrue(commands.single().contains("exit 73"))
+            assertTrue(commands.single().contains("exit 74"))
             assertTrue(commands.single().contains("screencap -p"))
         }
     }
